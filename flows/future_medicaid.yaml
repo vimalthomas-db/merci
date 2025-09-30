@@ -1,0 +1,632 @@
+name: "Future Medicaid Program Eligibility Flow"
+version: 0.2
+start: Residency
+steps:
+  - id: Residency
+    title: "Residency"
+    question:
+      type: radio
+      prompt: "Is the member a Louisiana resident?"
+      options: ["Yes", "No"]
+    next:
+      Yes: Citizenship
+      No: END_Not_LA_Resident
+
+  - id: Citizenship
+    title: "Citizenship/Immigration (OBBBA)"
+    description: "Post-OBBBA reminder: Refugees/asylees, trafficking victims, most parolees, DACA, VAWA, and tribal/Canadian Indians are not eligible."
+    question:
+      type: select
+      prompt: "Select the member's citizenship/immigration status (OBBBA rules)"
+      options:
+        - "U.S. citizen/national"
+        - "Lawful Permanent Resident (Green Card - eligible group only)"
+        - "Cuban-Haitian entrant"
+        - "COFA (Compact of Free Association: Marshall Islands, Micronesia, Palau)"
+        - "Other"
+    next:
+      "U.S. citizen/national": InitialDetails
+      "Lawful Permanent Resident (Green Card - eligible group only)": InitialDetails
+      "Cuban-Haitian entrant": InitialDetails
+      "COFA (Compact of Free Association: Marshall Islands, Micronesia, Palau)": InitialDetails
+      "Other": END_Not_Eligible_Federal_OBBBA
+
+  - id: InitialDetails
+    title: "Let's Get Started"
+    question:
+      type: form
+      prompt: "To determine the member's Medicaid eligibility, we need some basic information about them and their household."
+      fields:
+        - name: dob
+          label: "What is the member's date of birth?"
+          type: date
+        - name: monthly_income
+          label: "What is the member's monthly (gross) family income?"
+          type: number
+          min: 0
+          step: 10
+          help: "Include: wages, salaries, Social Security, unemployment, retirement, rental income, alimony, child support, interest, dividends, self-employment, cash gifts"
+        - name: household_size
+          label: "How many people are in the member's household?"
+          type: number
+          min: 1
+          step: 1
+          help: "Count the member, spouse, children under 19, and anyone they claim as a dependent on their taxes"
+        - name: pregnant
+          label: "Is the member currently pregnant?"
+          type: radio
+          options: ["No", "Yes"]
+        - name: disabled
+          label: "Does the member have a disability determination from Social Security?"
+          type: radio
+          options: ["No", "Yes"]
+        - name: child_uninsured
+          label: "Is the child currently uninsured?"
+          type: radio
+          options: ["No", "Yes"]
+          conditional: "age_under_19"
+    on_submit: auto_route_initial
+    next: AgeOrCategory
+
+  - id: AgeOrCategory
+    title: "Age Category"
+    question:
+      type: radio
+      prompt: "Which age category best describes the member?"
+      options: ["Under 19", "19-64", "65+ or Disabled"]
+    next:
+      "Under 19": ChildMedicaid
+      "19-64": Expansion_MAGI
+      "65+ or Disabled": ABD_Disabled
+
+  - id: ChildMedicaid
+    title: "Child Medicaid"
+    question:
+      type: radio
+      prompt: "Is the member's monthly income at or below 217% of the Federal Poverty Level? (Check the calculations on the right to see the exact FPL percentage and income limits)"
+      options: ["Yes", "No"]
+    next:
+      Yes: END_Child_Medicaid
+      No: ChildMedicaid_CHIP
+
+  - id: ChildMedicaid_CHIP
+    title: "CHIP"
+    question:
+      type: radio
+      prompt: "Is the member's monthly income at or below 255% of the Federal Poverty Level AND is the child currently uninsured? (Check the calculations on the right to see the exact FPL percentage and income limits)"
+      options: ["Yes", "No"]
+    next:
+      Yes: END_CHIP
+      No: ChildMedicaid_FOA
+
+  - id: ChildMedicaid_FOA
+    title: "FOA Medicaid"
+    question:
+      type: radio
+      prompt: "Does the child have a federal disability determination AND is the member's monthly income at or below 300% of the Federal Poverty Level? (Check the calculations on the right to see the exact FPL percentage and income limits)"
+      options: ["Yes", "No"]
+    next:
+      Yes: END_FOA_Medicaid
+      No: END_Refer_Marketplace
+
+  - id: PregnancyMedicaid
+    title: "Pregnancy Medicaid"
+    question:
+      type: radio
+      prompt: "Is the member's monthly income (household + unborn) at or below 138% of the Federal Poverty Level? (Check the calculations on the right to see the exact FPL percentage and income limits)"
+      options: ["Yes", "No"]
+    next:
+      Yes: END_Pregnancy_Medicaid
+      No: END_Refer_Marketplace
+
+  - id: Expansion_MAGI
+    title: "MAGI Check"
+    question:
+      type: text
+      prompt: "**Checking your income eligibility for Adult Expansion Medicaid...**\n\nWe're automatically evaluating whether your income qualifies for Adult Expansion Medicaid (138% FPL limit)."
+
+  - id: Work_Requirement
+    title: "Work/Community Engagement"
+    description: "OBBBA: 80 hrs/month of work or community engagement required unless pregnant, disabled, parenting a young child, or 65+."
+    question:
+      type: radio
+      prompt: "Does the member meet 80 hrs/month work/community engagement or have a valid exemption?"
+      options: ["Yes", "No"]
+    next:
+      Yes: END_Adult_Expansion
+      No: END_Not_Eligible_Work_Requirement
+
+  - id: ABD_Disabled
+    title: "Aged/Blind/Disabled"
+    question:
+      type: radio
+      prompt: "Does the member require nursing home/HCBS-level care?"
+      options: ["Yes", "No"]
+    next:
+      Yes: LTC
+      No: ABD_AssetIncome
+
+  - id: LTC
+    title: "Long-Term Care Financial Check"
+    question:
+      type: form
+      prompt: "Let's check the member's financial situation for Long-Term Care Medicaid. We'll need to verify their income, assets, and home equity."
+      fields:
+        - name: countable_assets
+          label: "What's the total value of the member's countable assets?"
+          type: number
+          min: 0
+          step: 100
+          help: "Include: cash, bank accounts, stocks, bonds, retirement accounts, second vehicles, jewelry, art, real estate (except their home), life insurance cash value over $1,500"
+        - name: home_equity
+          label: "What's the member's home equity value?"
+          type: number
+          min: 0
+          step: 1000
+          help: "Home value minus any mortgage or loans. If spouse, child under 21, or disabled child lives there, this may be excluded."
+    next: LTC_Evaluation
+
+  - id: LTC_Evaluation
+    title: "LTC Financial Review"
+    question:
+      type: text
+      prompt: "Reviewing your financial information..."
+    next:
+      default: LTC_Result
+
+  - id: LTC_Result
+    title: "LTC Eligibility Result"
+    question:
+      type: text
+      prompt: "Based on your financial information, here's your eligibility result:"
+    next:
+      default: END_LTC_Medicaid
+
+  - id: ABD_AssetIncome
+    title: "ABD Financial Check"
+    question:
+      type: form
+      prompt: "Let's check the member's financial situation for ABD Medicaid. We'll need to verify their income and assets."
+      fields:
+        - name: countable_assets
+          label: "What's the total value of the member's countable assets?"
+          type: number
+          min: 0
+          step: 100
+          help: "Include: cash, bank accounts, stocks, bonds, retirement accounts, second vehicles, jewelry, art, real estate (except their home), life insurance cash value over $1,500"
+        - name: marital_status
+          label: "What is the member's marital status?"
+          type: radio
+          options: ["Single", "Married"]
+    next: ABD_Evaluation
+
+  - id: ABD_Evaluation
+    title: "ABD Financial Review"
+    question:
+      type: text
+      prompt: "Reviewing your financial information..."
+    next:
+      default: ABD_Result
+
+  - id: ABD_Result
+    title: "ABD Eligibility Result"
+    question:
+      type: text
+      prompt: "Based on your financial information, here's your eligibility result:"
+    next:
+      default: END_ABD_Medicaid
+
+  - id: END_Not_LA_Resident
+    title: "Residency Requirement Not Met"
+    question:
+      type: text
+      prompt: "**Not Eligible for Louisiana Medicaid**
+
+**Why you're not eligible:**
+You must be a Louisiana resident to qualify for Louisiana Medicaid programs.
+
+**What you can do:**
+• **Apply in your home state**: Contact your state's Medicaid office
+• **Check other states**: If you recently moved, you may be eligible in your previous state
+• **Explore other options**: Consider marketplace coverage or employer insurance
+
+**Need help?**
+• Call Louisiana Medicaid: 1-888-342-6207
+• Visit: www.ldh.la.gov/medicaid
+• Find your state's Medicaid office: www.medicaid.gov"
+    next:
+      default: FINAL_NOT_ELIGIBLE
+
+  - id: END_Not_Eligible_Federal_OBBBA
+    title: "Not Eligible Under Federal Law (OBBBA)"
+    question:
+      type: text
+      prompt: "**Not Eligible Under Federal Law (OBBBA)**
+
+**Why you're not eligible:**
+Under the new OBBBA (One Big Beautiful Act) rules, you don't meet the federal eligibility requirements for Medicaid.
+
+**What this means:**
+• **New federal rules**: OBBBA has changed eligibility requirements
+• **Stricter criteria**: Some previous eligibility pathways may no longer apply
+• **Federal oversight**: These rules are enforced at the federal level
+
+**What you can do:**
+• **Check other programs**: Look into state-specific health programs
+• **Explore marketplace coverage**: Visit healthcare.gov for affordable health insurance
+• **Consider other assistance**: Look into community health centers or free clinics
+• **Stay informed**: Rules may change, so check back periodically
+
+**Next steps:**
+• **Visit healthcare.gov**: Explore affordable health insurance options
+• **Find community health centers**: Visit www.findahealthcenter.hrsa.gov
+• **Check state programs**: Look into Louisiana-specific health programs
+• **Get help**: Contact local assistance programs for guidance
+
+**Need help?**
+• Call Louisiana Medicaid: 1-888-342-6207
+• Visit: www.ldh.la.gov/medicaid
+• Healthcare Marketplace: www.healthcare.gov
+• Find local help: www.healthcare.gov/find-assistance"
+    next:
+      default: FINAL_NOT_ELIGIBLE
+
+  - id: END_Child_Medicaid
+    title: "Eligible for Child Medicaid"
+    question:
+      type: text
+      prompt: "**Eligible for Child Medicaid**
+
+**Congratulations!** Your child qualifies for Louisiana Medicaid.
+
+**What this means:**
+• **Comprehensive coverage**: Doctor visits, hospital care, prescriptions, dental, and vision
+• **Low or no cost**: Coverage with minimal or no monthly premiums
+• **No waiting period**: Coverage begins immediately after approval
+
+**Next steps:**
+• **Apply now**: Complete the application at www.ldh.la.gov/medicaid
+• **Gather documents**: Birth certificate, Social Security card, proof of income
+• **Choose a plan**: Select from available managed care plans
+• **Find providers**: Use the provider directory to find doctors near you
+
+**Need help applying?**
+• Call Louisiana Medicaid: 1-888-342-6207
+• Visit: www.ldh.la.gov/medicaid
+• Get help in person: Visit your local Medicaid office"
+    next:
+      default: FINAL_ELIGIBLE
+
+  - id: END_CHIP
+    title: "Eligible for CHIP"
+    question:
+      type: text
+      prompt: "**Eligible for Children's Health Insurance Program (CHIP)**
+
+**Congratulations!** Your child qualifies for Louisiana CHIP.
+
+**What this means:**
+• **Affordable coverage**: Low-cost health insurance for children
+• **Comprehensive benefits**: Doctor visits, prescriptions, dental, vision, and mental health
+• **Family-friendly**: Covers children up to age 19
+
+**Next steps:**
+• **Apply now**: Complete the CHIP application at www.ldh.la.gov/medicaid
+• **Gather documents**: Birth certificate, Social Security card, proof of income
+• **Choose a plan**: Select from available CHIP managed care plans
+• **Find providers**: Use the provider directory to find doctors near you
+
+**Need help applying?**
+• Call Louisiana Medicaid: 1-888-342-6207
+• Visit: www.ldh.la.gov/medicaid
+• Get help in person: Visit your local Medicaid office"
+    next:
+      default: FINAL_ELIGIBLE
+
+  - id: END_FOA_Medicaid
+    title: "Eligible for FOA Medicaid"
+    question:
+      type: text
+      prompt: "**Eligible for Family Opportunity Act (FOA) Medicaid**
+
+**Congratulations!** Your child qualifies for FOA Medicaid.
+
+**What this means:**
+• **Special coverage**: For children with disabilities who don't qualify for regular Medicaid
+• **Comprehensive benefits**: Doctor visits, hospital care, prescriptions, dental, vision, and mental health
+• **Premium required**: If your income is above 200% FPL, you'll pay a monthly premium
+
+**Next steps:**
+• **Apply now**: Complete the FOA application at www.ldh.la.gov/medicaid
+• **Gather documents**: Medical records, disability documentation, proof of income
+• **Choose a plan**: Select from available managed care plans
+• **Find providers**: Use the provider directory to find specialists near you
+
+**Need help applying?**
+• Call Louisiana Medicaid: 1-888-342-6207
+• Visit: www.ldh.la.gov/medicaid
+• Get help in person: Visit your local Medicaid office"
+    next:
+      default: FINAL_ELIGIBLE
+
+  - id: END_Refer_Marketplace
+    title: "Not Eligible - Consider Marketplace"
+    question:
+      type: text
+      prompt: "**Not Eligible for Medicaid**
+
+Your income exceeds Medicaid limits, but you may qualify for affordable coverage through the Health Insurance Marketplace.
+
+**Next steps:**
+• Visit www.healthcare.gov to explore plans
+• You may qualify for premium tax credits
+• Call 1-800-318-2596 for assistance
+• Apply during open enrollment or with qualifying life events
+
+**Need help?** Visit www.healthcare.gov/find-assistance"
+    next:
+      default: FINAL_NOT_ELIGIBLE
+
+  - id: END_Pregnancy_Medicaid
+    title: "Eligible for Pregnancy Medicaid"
+    question:
+      type: text
+      prompt: "**Eligible for Pregnancy Medicaid**
+
+**Congratulations!** You qualify for Louisiana Pregnancy Medicaid.
+
+**What this means:**
+• **Comprehensive prenatal care**: Doctor visits, ultrasounds, lab tests, and delivery
+• **Postpartum coverage**: Care for you and your baby after delivery
+• **Low or no cost**: Coverage with minimal or no monthly premiums
+• **Immediate coverage**: Coverage begins as soon as you're approved
+
+**Next steps:**
+• **Apply now**: Complete the application at www.ldh.la.gov/medicaid
+• **Gather documents**: Proof of pregnancy, income verification, identification
+• **Choose a plan**: Select from available managed care plans
+• **Find providers**: Use the provider directory to find OB/GYN doctors near you
+
+**Important reminders:**
+• **Apply early**: The sooner you apply, the sooner coverage begins
+• **Keep appointments**: Regular prenatal care is important for you and your baby
+• **Ask questions**: Your healthcare team is there to help you
+
+**Need help applying?**
+• Call Louisiana Medicaid: 1-888-342-6207
+• Visit: www.ldh.la.gov/medicaid
+• Get help in person: Visit your local Medicaid office"
+    next:
+      default: FINAL_ELIGIBLE
+
+  - id: END_Coverage_Gap
+    title: "Coverage Gap - Limited Options"
+    question:
+      type: text
+      prompt: "**Coverage Gap - Limited Options**
+
+**Why you're in the coverage gap:**
+Your state doesn't offer Medicaid expansion, and your income is too low for Marketplace subsidies but too high for traditional Medicaid.
+
+**What you can do:**
+• **Check for other programs**: Look into state-specific health programs
+• **Community health centers**: Find low-cost or free clinics in your area
+• **Hospital financial assistance**: Many hospitals offer charity care programs
+• **Prescription assistance**: Look into patient assistance programs for medications
+
+**Next steps:**
+• **Find community health centers**: Visit www.findahealthcenter.hrsa.gov
+• **Contact your state**: Check if your state has other health programs
+• **Hospital assistance**: Contact local hospitals about financial assistance
+• **Prescription help**: Visit www.rxassist.org for medication assistance
+
+**Need help?**
+• Find health centers: www.findahealthcenter.hrsa.gov
+• Prescription assistance: www.rxassist.org
+• Hospital charity care: Contact your local hospital directly"
+    next:
+      default: FINAL_NOT_ELIGIBLE
+
+  - id: END_Adult_Expansion
+    title: "Eligible for Adult Expansion Medicaid"
+    question:
+      type: text
+      prompt: "**Eligible for Adult Expansion Medicaid**
+
+**Congratulations!** You qualify for Louisiana Adult Expansion Medicaid.
+
+**What this means:**
+• **Comprehensive coverage**: Doctor visits, hospital care, prescriptions, dental, and vision
+• **Low or no cost**: Coverage with minimal or no monthly premiums
+• **No waiting period**: Coverage begins immediately after approval
+• **Essential benefits**: All essential health benefits are covered
+
+**Next steps:**
+• **Apply now**: Complete the application at www.ldh.la.gov/medicaid
+• **Gather documents**: Proof of income, identification, Social Security card
+• **Choose a plan**: Select from available managed care plans
+• **Find providers**: Use the provider directory to find doctors near you
+
+**Important reminders:**
+• **Apply early**: The sooner you apply, the sooner coverage begins
+• **Keep your information updated**: Report any changes in income or household
+• **Use your benefits**: Regular check-ups and preventive care are important
+
+**Need help applying?**
+• Call Louisiana Medicaid: 1-888-342-6207
+• Visit: www.ldh.la.gov/medicaid
+• Get help in person: Visit your local Medicaid office"
+    next:
+      default: FINAL_ELIGIBLE
+
+  - id: END_Not_Eligible_Work_Requirement
+    title: "Not Eligible - Work Requirement Not Met"
+    question:
+      type: text
+      prompt: "**Not Eligible - Work Requirement Not Met**
+
+**Why you're not eligible:**
+Under the new OBBBA rules, you must meet work or work-related activity requirements to qualify for Medicaid.
+
+**What this means:**
+• **Work requirement**: You must be employed, looking for work, or participating in work-related activities
+• **New OBBBA rule**: This is a new requirement under the One Big Beautiful Act
+• **Exemptions available**: Some people may be exempt from this requirement
+
+**What you can do:**
+• **Find employment**: Look for full-time or part-time work
+• **Job training**: Participate in job training or education programs
+• **Volunteer work**: Some volunteer activities may count as work-related
+• **Check exemptions**: See if you qualify for any exemptions
+
+**Next steps:**
+• **Contact workforce services**: Get help finding employment
+• **Check exemptions**: See if you qualify for work requirement exemptions
+• **Explore other programs**: Look into other assistance programs
+• **Reapply when eligible**: Once you meet the work requirement, you can reapply
+
+**Need help?**
+• Call Louisiana Medicaid: 1-888-342-6207
+• Visit: www.ldh.la.gov/medicaid
+• Workforce services: Contact your local workforce development office
+• Get help in person: Visit your local Medicaid office"
+    next:
+      default: FINAL_NOT_ELIGIBLE
+
+  - id: END_LTC_Medicaid
+    title: "Eligible for Long-Term Care Medicaid"
+    question:
+      type: text
+      prompt: "**Congratulations! You qualify for Louisiana Long-Term Care Medicaid**
+
+**Coverage:** Full nursing home care, home and community services, medical care, and asset protection.
+
+**Next steps:**
+• Apply at www.ldh.la.gov/medicaid
+• Gather medical records and financial documents
+• Choose between nursing home or home/community care
+• Find LTC providers in your area
+
+**Need help?** Call 1-888-342-6207"
+    next:
+      default: FINAL_ELIGIBLE
+
+  - id: END_LTC_Not_Eligible
+    title: "Not Eligible for LTC Medicaid - Consider Options"
+    question:
+      type: text
+      prompt: "**Not Eligible for Long-Term Care Medicaid**
+
+**Why you're not eligible:**
+Your income or assets exceed the limits for Long-Term Care Medicaid, but you may have other options.
+
+**What you can do:**
+• **Miller Trust**: Consider setting up a Miller Trust to reduce countable income
+• **Spend-down**: Use excess assets for medical expenses to qualify
+• **Asset protection**: Work with an elder law attorney to protect assets
+• **Other programs**: Look into other long-term care assistance programs
+
+**Next steps:**
+• **Consult an elder law attorney**: They can help with asset protection strategies
+• **Consider spend-down**: Use excess assets for medical expenses
+• **Explore other programs**: Look into state-specific long-term care programs
+• **Reapply if circumstances change**: Income or asset changes may affect eligibility
+
+**Need help?**
+• Call Louisiana Medicaid: 1-888-342-6207
+• Visit: www.ldh.la.gov/medicaid
+• Find elder law attorney: www.naela.org
+• Get help in person: Visit your local Medicaid office"
+    next:
+      default: FINAL_NOT_ELIGIBLE
+
+  - id: END_ABD_Medicaid
+    title: "Eligible for ABD Medicaid"
+    question:
+      type: text
+      prompt: "**Eligible for Aged, Blind, and Disabled (ABD) Medicaid**
+
+**Congratulations!** You qualify for Louisiana ABD Medicaid.
+
+**What this means:**
+• **Comprehensive coverage**: Doctor visits, hospital care, prescriptions, dental, and vision
+• **Specialized care**: Coverage for age-related, blindness, or disability-related needs
+• **Low or no cost**: Coverage with minimal or no monthly premiums
+• **Asset protection**: Your home and certain assets are protected
+
+**Next steps:**
+• **Apply now**: Complete the ABD application at www.ldh.la.gov/medicaid
+• **Gather documents**: Medical records, disability documentation, proof of income and assets
+• **Choose a plan**: Select from available managed care plans
+• **Find providers**: Use the provider directory to find specialists near you
+
+**Important reminders:**
+• **Apply early**: The sooner you apply, the sooner coverage begins
+• **Keep records**: Maintain detailed records of all medical and financial information
+• **Use your benefits**: Regular check-ups and preventive care are important
+
+**Need help applying?**
+• Call Louisiana Medicaid: 1-888-342-6207
+• Visit: www.ldh.la.gov/medicaid
+• Get help in person: Visit your local Medicaid office"
+    next:
+      default: FINAL_ELIGIBLE
+
+  - id: END_ABD_Not_Eligible
+    title: "Not Eligible for ABD Medicaid - Consider Options"
+    question:
+      type: text
+      prompt: "**Not Eligible for ABD Medicaid**
+
+**Why you're not eligible:**
+Your income or assets exceed the limits for Aged, Blind, and Disabled (ABD) Medicaid, but you may have other options.
+
+**What you can do:**
+• **Asset protection**: Work with an elder law attorney to protect assets
+• **Spend-down**: Use excess assets for medical expenses to qualify
+• **Other programs**: Look into other assistance programs for seniors or disabled individuals
+• **Marketplace coverage**: Consider affordable health insurance through the Marketplace
+
+**Next steps:**
+• **Consult an elder law attorney**: They can help with asset protection strategies
+• **Consider spend-down**: Use excess assets for medical expenses
+• **Explore other programs**: Look into state-specific programs for seniors/disabled
+• **Check Marketplace**: Visit www.healthcare.gov for affordable coverage
+
+**Need help?**
+• Call Louisiana Medicaid: 1-888-342-6207
+• Visit: www.ldh.la.gov/medicaid
+• Find elder law attorney: www.naela.org
+• Healthcare Marketplace: www.healthcare.gov"
+    next:
+      default: FINAL_NOT_ELIGIBLE
+
+  - id: END_Not_Eligible
+    title: "Not Eligible for Medicaid"
+    question:
+      type: text
+      prompt: "**Not Eligible for Medicaid**
+
+**Why you're not eligible:**
+Based on the information provided, you don't meet the current eligibility requirements for Louisiana Medicaid programs.
+
+**What you can do:**
+• **Check your income**: Eligibility is based on income limits - if your income changes, reapply
+• **Consider other programs**: You may qualify for other assistance programs
+• **Explore marketplace coverage**: Visit healthcare.gov for affordable health insurance options
+• **Reapply if circumstances change**: Marriage, job loss, or family changes can affect eligibility
+
+**Next steps:**
+• **Visit healthcare.gov**: Explore affordable health insurance options
+• **Check other programs**: Look into state-specific health programs
+• **Reapply when ready**: If your circumstances change, you can reapply
+• **Get help**: Contact local assistance programs for guidance
+
+**Need help?**
+• Call Louisiana Medicaid: 1-888-342-6207
+• Visit: www.ldh.la.gov/medicaid
+• Healthcare Marketplace: www.healthcare.gov
+• Find local help: www.healthcare.gov/find-assistance"
+
+
+

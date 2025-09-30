@@ -1,0 +1,52 @@
+MERCI - Environment Configuration Template
+
+To set up your MERCI application, you need to configure the following environment variables.
+You can set these in your system environment, or create a .env file (not tracked in git).
+
+=== DATABRICKS SQL WAREHOUSE CONFIGURATION ===
+Export these variables or add to your .env file:
+
+export DATABRICKS_SERVER_HOSTNAME="your-databricks-server-hostname.azuredatabricks.net"
+export DATABRICKS_HTTP_PATH="/sql/1.0/warehouses/your-warehouse-id"
+export DATABRICKS_ACCESS_TOKEN="your-databricks-access-token"
+
+=== AGENT BRICKS AI CONFIGURATION ===
+export AGENT_BRICKS_API_ENDPOINT="https://your-databricks-server.azuredatabricks.net/serving-endpoints/your-endpoint/invocations"
+export AGENT_BRICKS_API_KEY="your-agent-bricks-api-key"
+
+=== DATABASE CONFIGURATION (Optional) ===
+export DATABRICKS_CATALOG_NAME="main"
+export DATABRICKS_SCHEMA_NAME="default"
+
+=== APPLICATION CONFIGURATION (Optional) ===
+export DEBUG_MODE="false"
+
+=== HOW TO GET THESE VALUES ===
+
+1. DATABRICKS_SERVER_HOSTNAME:
+   - Found in your Databricks workspace URL
+   - Example: adb-830292400663869.9.azuredatabricks.net
+
+2. DATABRICKS_HTTP_PATH:
+   - Go to Databricks SQL Warehouses
+   - Select your warehouse → Connection Details
+   - Copy the HTTP Path
+
+3. DATABRICKS_ACCESS_TOKEN:
+   - Databricks → User Settings → Access Tokens
+   - Generate new token or use existing
+
+4. AGENT_BRICKS_API_ENDPOINT:
+   - Databricks → Machine Learning → Serving
+   - Find your Agent Bricks endpoint
+   - Copy the serving endpoint URL
+
+5. AGENT_BRICKS_API_KEY:
+   - Same as DATABRICKS_ACCESS_TOKEN for most setups
+   - Or specific API key if configured differently
+
+=== SECURITY NOTES ===
+- Never commit actual tokens/keys to version control
+- Use environment variables or secure secret management
+- Rotate tokens regularly
+- Limit token permissions to minimum required

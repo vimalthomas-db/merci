@@ -1,0 +1,141 @@
+# MERCI - Medicaid Eligibility Review and Connect Intelligence
+# Git Ignore File
+
+# Environment Variables and Secrets
+.env
+.env.local
+.env.production
+.env.staging
+environment.txt
+secrets.txt
+credentials.txt
+config.local.py
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environments
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+.venv/
+
+# IDEs and Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Streamlit
+.streamlit/
+streamlit_config.toml
+
+# Databricks
+.databricks/
+databricks.yml
+databricks.json
+
+# Jupyter Notebooks
+.ipynb_checkpoints/
+*.ipynb
+
+# Data Files (if any sensitive data)
+*.csv
+*.xlsx
+*.json
+*.parquet
+
+# Logs
+logs/
+*.log
+*.out
+*.err
+
+# Temporary Files
+tmp/
+temp/
+.tmp/
+*.tmp
+
+# OS Generated Files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Backup Files
+*_backup_*
+backup_*/
+*.bak
+*.backup
+
+# Test Coverage
+htmlcov/
+.tox/
+.coverage
+.coverage.*
+.cache
+nosetests.xml
+coverage.xml
+*.cover
+.hypothesis/
+.pytest_cache/
+
+# Documentation Build
+docs/_build/
+
+# PyCharm
+.idea/
+
+# mypy
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Local configuration overrides
+config_local.py
+settings_local.py
+
+# API Keys and Tokens (just in case)
+*key*
+*token*
+*secret*
+*api*
+!*.py
+!*.md
+!*.txt
+!*.yaml
+!*.yml
+!requirements.txt
+!environment_template.txt
